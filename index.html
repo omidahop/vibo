@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="سیستم مدیریت و ثبت داده‌های ویبره تجهیزات صنعتی">
+    <meta name="keywords" content="ویبره، تجهیزات، صنعتی، نظارت، داده">
+    
+    <!-- PWA متا تگ‌ها -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ویبره سیستم">
+    <meta name="msapplication-TileColor" content="#2563eb">
+    <meta name="msapplication-TileImage" content="/icons/icon-144x144.png">
+    
+    <title>سیستم ثبت داده‌های ویبره تجهیزات</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Icons برای مرورگرهای مختلف -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16x16.png">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Dexie.js -->
+    <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.js"></script>
+    
+    <!-- PapaParse for CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Vazirmatn', Tahoma, Arial, sans-serif, FontAwesome !important; }
+    </style>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- PWA Install Banner -->
+    <div id="pwa-install-banner" class="pwa-install-banner d-none">
+        <div class="pwa-install-content">
+            <div class="pwa-install-icon">
+                <i class="fas fa-download"></i>
+            </div>
+            <div class="pwa-install-text">
+                <h4>نصب اپلیکیشن</h4>
+                <p>برای دسترسی آسان‌تر، این اپلیکیشن را نصب کنید</p>
+            </div>
+            <div class="pwa-install-actions">
+                <button class="btn btn-primary btn-sm" id="pwa-install-button">
+                    <i class="fas fa-plus"></i>
+                    نصب
+                </button>
+                <button class="btn btn-secondary btn-sm" id="pwa-dismiss-button">
+                    <i class="fas fa-times"></i>
+                    بعداً
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offline Indicator -->
+    <div id="offline-indicator" class="offline-indicator d-none">
+        <div class="offline-content">
+            <i class="fas fa-wifi-slash"></i>
+            <span>حالت آفلاین - برخی قابلیت‌ها محدود است</span>
+        </div>
+    </div>
+
+    <!-- Main Navigation - ثابت در بالا -->
+    <nav class="main-navigation">
+        <div class="nav-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                سیستم ثبت داده‌های ویبره
+            </div>
+            
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="showSection('data-entry')">
+                    <i class="fas fa-edit"></i>
+                    <span>ثبت داده</span>
+                </button>
+                <button class="nav-tab" onclick="showSection('view-data')">
+                    <i class="fas fa-table"></i>
+                    <span>مشاهده</span>
+                </button>
+                <button class="nav-tab" onclick="showSection('charts')">
+                    <i class="fas fa-chart-area"></i>
+                    <span>نمودار</span>
+                </button>
+                <button class="nav-tab" onclick="showSection('analysis')">
+                    <i class="fas fa-search"></i>
+                    <span>آنالیز</span>
+                </button>
+                <button class="nav-tab" onclick="showSection('database')">
+                    <i class="fas fa-database"></i>
+                    <span>دیتابیس</span>
+                </button>
+                <button class="nav-tab" onclick="showSection('settings')">
+                    <i class="fas fa-cog"></i>
+                    <span>تنظیمات</span>
+                </button>
+            </div>
+            
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Data Entry Section -->
+        <section id="data-entry" class="section active">
+            <div class="container">
+                <!-- User Info -->
+                <div class="card">
+                    <div class="user-info d-flex align-center">
+                        <div class="user-avatar" id="userAvatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="user-details">
+                            <div class="user-name" id="userName">کاربر میهمان</div>
+                            <div class="user-role">اپراتور تجهیزات</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary btn-sm" onclick="showUserModal()">
+                                <i class="fas fa-edit"></i>
+                                ویرایش
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-edit"></i>
+                            ثبت داده‌های ویبره - روز جاری
+                        </h2>
+                        <div class="current-date-info">
+                            <i class="fas fa-calendar"></i>
+                            <span id="currentDateDisplay">...</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab Buttons -->
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" id="newEntryTab" onclick="switchDataEntryMode('new')">
+                            <i class="fas fa-plus"></i>
+                            ثبت جدید
+                        </button>
+                        <button class="tab-btn" id="editEntryTab" onclick="switchDataEntryMode('edit')">
+                            <i class="fas fa-edit"></i>
+                            ویرایش
+                        </button>
+                    </div>
+                    
+                    <!-- New Entry Mode -->
+                    <div id="newEntryMode">
+                        <!-- Unit Selection -->
+                        <div class="form-group">
+                            <label class="form-label">انتخاب واحد:</label>
+                            <div class="grid grid-2">
+                                <button class="unit-btn dri1" onclick="selectUnit('DRI1')">
+                                    <i class="fas fa-industry"></i>
+                                    واحد احیا مستقیم 1 (DRI 1)
+                                </button>
+                                <button class="unit-btn dri2" onclick="selectUnit('DRI2')">
+                                    <i class="fas fa-industry"></i>
+                                    واحد احیا مستقیم 2 (DRI 2)
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Data Entry Header -->
+                        <div class="data-entry-header d-none" id="entryHeader">
+                            <div class="current-unit" id="currentUnit">واحد احیا مستقیم 1</div>
+                            <div class="current-date" id="currentDate">تاریخ امروز</div>
+                            <div class="current-equipment" id="currentEquipment">
+                                <i class="fas fa-cog"></i>
+                                گیربکس کمپرسور 48A
+                            </div>
+                            <div class="current-parameter" id="currentParameter">
+                                <i class="fas fa-arrow-up"></i>
+                                سرعت عمودی متصل (V1)
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Data Input Area -->
+                        <div class="data-input-area d-none" id="inputArea">
+                            <input type="number" class="form-control large" id="dataInput" 
+                                   placeholder="مقدار را وارد کنید..." 
+                                   min="0" step="0.01" 
+                                   aria-label="ورودی داده ویبره">
+                            <div class="mt-2" id="rangeInfo">
+                                <small class="text-secondary">حداکثر مقدار: 20 | Enter برای ثبت</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Controls -->
+                        <div class="d-flex gap-2 justify-center mt-3 d-none" id="newEntryControls">
+                            <button class="btn btn-success" onclick="saveCurrentData()">
+                                <i class="fas fa-save"></i>
+                                ذخیره
+                            </button>
+                            <button class="btn btn-warning" onclick="resetEntry()">
+                                <i class="fas fa-refresh"></i>
+                                شروع مجدد
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Edit Mode -->
+                    <div id="editMode" class="d-none">
+                        <!-- Unit Selection for Edit -->
+                        <div class="form-group">
+                            <label class="form-label">انتخاب واحد:</label>
+                            <div class="grid grid-2">
+                                <button class="unit-btn dri1" onclick="selectEditUnit('DRI1')">
+                                    <i class="fas fa-industry"></i>
+                                    واحد احیا مستقیم 1 (DRI 1)
+                                </button>
+                                <button class="unit-btn dri2" onclick="selectEditUnit('DRI2')">
+                                    <i class="fas fa-industry"></i>
+                                    واحد احیا مستقیم 2 (DRI 2)
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Equipment Selection for Edit -->
+                        <div class="form-group d-none" id="editEquipmentSection">
+                            <label class="form-label">انتخاب تجهیز:</label>
+                            <div class="grid grid-3" id="editEquipmentGrid">
+                                <!-- Equipment cards will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Parameter Selection for Edit -->
+                        <div class="form-group d-none" id="editParameterSection">
+                            <label class="form-label">انتخاب پارامتر:</label>
+                            <div class="grid grid-4" id="editParameterGrid">
+                                <!-- Parameter cards will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Edit Input Area -->
+                        <div class="data-input-area d-none" id="editInputArea">
+                            <div class="mb-2">
+                                <strong>مقدار فعلی: <span id="currentValue">--</span></strong>
+                            </div>
+                            <input type="number" class="form-control large" id="editDataInput" 
+                                   placeholder="مقدار جدید را وارد کنید..." 
+                                   min="0" step="0.01"
+                                   aria-label="ورودی ویرایش داده">
+                            <div class="mt-2" id="editRangeInfo">
+                                <small class="text-secondary">حداکثر مقدار: 20</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Edit Controls -->
+                        <div class="d-flex gap-2 justify-center mt-3 d-none" id="editControls">
+                            <button class="btn btn-success" onclick="saveEditedData()">
+                                <i class="fas fa-save"></i>
+                                ذخیره تغییرات
+                            </button>
+                            <button class="btn btn-secondary" onclick="cancelEdit()">
+                                <i class="fas fa-times"></i>
+                                انصراف
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View Data Section -->
+        <section id="view-data" class="section">
+            <div class="container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-table"></i>
+                            مشاهده داده‌ها
+                        </h2>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-secondary" onclick="printTable()">
+                                <i class="fas fa-print"></i>
+                                چاپ
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Current User Info -->
+                    <div class="current-user-info">
+                        <div class="d-flex align-center gap-2 mb-3">
+                            <i class="fas fa-user text-primary"></i>
+                            <span>کاربر فعلی: <strong id="currentUserDisplay">کاربر میهمان</strong></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Filters -->
+                    <div class="grid grid-3 mb-3">
+                        <div class="form-group">
+                            <label class="form-label">واحد:</label>
+                            <select class="form-control" id="viewUnit">
+                                <option value="">همه واحدها</option>
+                                <option value="DRI1">DRI 1</option>
+                                <option value="DRI2">DRI 2</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تاریخ:</label>
+                            <input type="text" class="form-control persian-date" id="viewDate" placeholder="انتخاب تاریخ">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تجهیز:</label>
+                            <select class="form-control" id="viewEquipment">
+                                <option value="">همه تجهیزات</option>
+                                <!-- Options will be populated by JavaScript -->
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Data Tables -->
+                    <div id="dataTablesContainer">
+                        <!-- Tables will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section id="charts" class="section">
+            <div class="container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-chart-area"></i>
+                            نمودارها
+                        </h2>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-secondary" onclick="printChart()">
+                                <i class="fas fa-print"></i>
+                                چاپ نمودار
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Current User Info -->
+                    <div class="current-user-info">
+                        <div class="d-flex align-center gap-2 mb-3">
+                            <i class="fas fa-user text-primary"></i>
+                            <span>کاربر فعلی: <strong id="currentUserDisplayCharts">کاربر میهمان</strong></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Chart Filters -->
+                    <div class="grid grid-4 mb-3">
+                        <div class="form-group">
+                            <label class="form-label">واحد:</label>
+                            <select class="form-control" id="chartUnit">
+                                <option value="DRI1">DRI 1</option>
+                                <option value="DRI2">DRI 2</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تجهیز:</label>
+                            <select class="form-control" id="chartEquipment">
+                                <!-- Options will be populated by JavaScript -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">از تاریخ:</label>
+                            <input type="text" class="form-control persian-date" id="chartDateFrom" placeholder="انتخاب تاریخ">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">تا تاریخ:</label>
+                            <input type="text" class="form-control persian-date" id="chartDateTo" placeholder="انتخاب تاریخ">
+                        </div>
+                    </div>
+                    
+                    <!-- Parameter Selection -->
+                    <div class="form-group">
+                        <label class="form-label">انتخاب پارامترها:</label>
+                        <div class="grid grid-4" id="chartParameters">
+                            <!-- Parameter checkboxes will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Chart Container -->
+                    <div class="chart-container" id="chartContainerMain">
+                        <canvas id="mainChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analysis Section -->
+        <section id="analysis" class="section">
+            <div class="container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-search"></i>
+                            آنالیز افزایش‌های غیرعادی
+                        </h2>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success" onclick="refreshAnalysis()">
+                                <i class="fas fa-sync"></i>
+                                به‌روزرسانی
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Current User Info -->
+                    <div class="current-user-info">
+                        <div class="d-flex align-center gap-2 mb-3">
+                            <i class="fas fa-user text-primary"></i>
+                            <span>کاربر فعلی: <strong id="currentUserDisplayAnalysis">کاربر میهمان</strong></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Analysis Info -->
+                    <div class="analysis-info">
+                        <div class="d-flex gap-3 align-center text-center">
+                            <div>
+                                <i class="fas fa-percentage text-warning"></i>
+                                <span>حد آستانه: <strong id="thresholdDisplay">20%</strong></span>
+                            </div>
+                            <div>
+                                <i class="fas fa-calendar text-info"></i>
+                                <span>بازه بررسی: <strong id="timeRangeDisplay">7 روز</strong></span>
+                            </div>
+                            <div>
+                                <i class="fas fa-clock text-secondary"></i>
+                                <span>مقایسه با: <strong id="comparisonDisplay">1 روز قبل</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Analysis Cards Container -->
+                    <div class="analysis-cards-container" id="analysisCardsContainer">
+                        <!-- Analysis cards will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Database Section -->
+        <section id="database" class="section">
+            <div class="container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-database"></i>
+                            مدیریت دیتابیس
+                        </h2>
+                        <button class="btn btn-warning" onclick="clearPreviousDaysCache()">
+                            <i class="fas fa-trash"></i>
+                            پاک کردن کش روزهای قبل
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-2">
+                        <!-- Export -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">
+                                    <i class="fas fa-download"></i>
+                                    خروجی گرفتن
+                                </h3>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-primary" onclick="exportData('csv')">
+                                    <i class="fas fa-file-csv"></i>
+                                    خروجی CSV
+                                </button>
+                                <button class="btn btn-secondary" onclick="exportSettings()">
+                                    <i class="fas fa-cog"></i>
+                                    خروجی تنظیمات
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Import -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">
+                                    <i class="fas fa-upload"></i>
+                                    وارد کردن
+                                </h3>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">فایل CSV:</label>
+                                <input type="file" class="form-control" id="importFile" 
+                                       accept=".csv">
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-success" onclick="importData()">
+                                    <i class="fas fa-upload"></i>
+                                    وارد کردن داده‌ها
+                                </button>
+                                <button class="btn btn-warning" onclick="importSettings()">
+                                    <i class="fas fa-cog"></i>
+                                    وارد کردن تنظیمات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Database Merge -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-merge"></i>
+                                ادغام دیتابیس
+                            </h3>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">فایل دیتابیس قبلی:</label>
+                            <input type="file" class="form-control" id="mergeFile" 
+                                   accept=".csv">
+                        </div>
+                        <button class="btn btn-primary" onclick="mergeDatabase()">
+                            <i class="fas fa-merge"></i>
+                            ادغام با دیتابیس جاری
+                        </button>
+                    </div>
+
+                    <!-- System Reset -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                بازنشانی کامل سیستم
+                            </h3>
+                        </div>
+                        <div class="text-center p-3">
+                            <p class="text-warning mb-3">
+                                <strong>هشدار:</strong> این عمل تمام داده‌ها، تنظیمات و کش را پاک می‌کند و قابل بازگشت نیست!
+                            </p>
+                            <button class="btn btn-error btn-lg" onclick="resetApplicationCompletely()">
+                                <i class="fas fa-bomb"></i>
+                                بازنشانی کامل سیستم
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Database Stats - آمار تفکیکی -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-chart-pie"></i>
+                                آمار دیتابیس
+                            </h3>
+                        </div>
+                        
+                        <!-- آمار تفکیکی بصورت کارتی -->
+                        <div class="database-stats-grid">
+                            <!-- کارت واحد احیا مستقیم 1 -->
+                            <div class="stats-card dri1-stats">
+                                <div class="stats-card-header">
+                                    <h4 class="stats-card-title">
+                                        <i class="fas fa-industry"></i>
+                                        واحد احیا مستقیم 1
+                                    </h4>
+                                </div>
+                                <div class="stats-grid">
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-calendar-alt"></i>
+                                            تعداد روزها
+                                        </div>
+                                        <div class="stat-value" id="dri1Days">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-database"></i>
+                                            تعداد رکوردها
+                                        </div>
+                                        <div class="stat-value" id="dri1Records">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-clock"></i>
+                                            آخرین بروزرسانی
+                                        </div>
+                                        <div class="stat-value" id="dri1LastUpdate">--</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-user"></i>
+                                            آخرین کاربر
+                                        </div>
+                                        <div class="stat-value" id="dri1LastUser">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- کارت واحد احیا مستقیم 2 -->
+                            <div class="stats-card dri2-stats">
+                                <div class="stats-card-header">
+                                    <h4 class="stats-card-title">
+                                        <i class="fas fa-industry"></i>
+                                        واحد احیا مستقیم 2
+                                    </h4>
+                                </div>
+                                <div class="stats-grid">
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-calendar-alt"></i>
+                                            تعداد روزها
+                                        </div>
+                                        <div class="stat-value" id="dri2Days">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-database"></i>
+                                            تعداد رکوردها
+                                        </div>
+                                        <div class="stat-value" id="dri2Records">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-clock"></i>
+                                            آخرین بروزرسانی
+                                        </div>
+                                        <div class="stat-value" id="dri2LastUpdate">--</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-user"></i>
+                                            آخرین کاربر
+                                        </div>
+                                        <div class="stat-value" id="dri2LastUser">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- کارت آمار کلی -->
+                            <div class="stats-card overall-stats">
+                                <div class="stats-card-header">
+                                    <h4 class="stats-card-title">
+                                        <i class="fas fa-chart-bar"></i>
+                                        آمار کلی
+                                    </h4>
+                                </div>
+                                <div class="stats-grid">
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-calendar-alt"></i>
+                                            کل روزها
+                                        </div>
+                                        <div class="stat-value" id="totalDays">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-database"></i>
+                                            کل رکوردها
+                                        </div>
+                                        <div class="stat-value" id="totalRecords">0</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-hdd"></i>
+                                            حجم دیتابیس
+                                        </div>
+                                        <div class="stat-value" id="dbSize">0 KB</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">
+                                            <i class="fas fa-clock"></i>
+                                            آخرین بروزرسانی کلی
+                                        </div>
+                                        <div class="stat-value" id="lastUpdate">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings" class="section">
+            <div class="container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-cog"></i>
+                            تنظیمات
+                        </h2>
+                    </div>
+                    
+                    <div class="grid grid-2">
+                        <!-- Theme Settings -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">
+                                    <i class="fas fa-palette"></i>
+                                    تنظیمات ظاهری
+                                </h3>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">تم:</label>
+                                <select class="form-control" id="themeSelect">
+                                    <option value="light">روشن</option>
+                                    <option value="dark">تیره</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">رنگ اصلی:</label>
+                                <input type="color" class="form-control" id="primaryColor" 
+                                       value="#2563eb">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">رنگ DRI 1:</label>
+                                <input type="color" class="form-control" id="dri1Color" 
+                                       value="#3b82f6">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">رنگ DRI 2:</label>
+                                <input type="color" class="form-control" id="dri2Color" 
+                                       value="#ef4444">
+                            </div>
+                        </div>
+                        
+                        <!-- Analysis Settings -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">
+                                    <i class="fas fa-search"></i>
+                                    تنظیمات آنالیز
+                                </h3>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">حد آستانه افزایش (درصد):</label>
+                                <input type="range" class="form-control" id="analysisThreshold" 
+                                       min="1" max="100" value="20">
+                                <div class="text-center mt-2">
+                                    <span id="thresholdDisplay">20%</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">بازه زمانی بررسی (روز):</label>
+                                <input type="range" class="form-control" id="analysisTimeRange" 
+                                       min="1" max="30" value="7">
+                                <div class="text-center mt-2">
+                                    <span id="timeRangeDisplay">7 روز</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">تعداد روزهای مقایسه:</label>
+                                <input type="range" class="form-control" id="analysisComparisonDays" 
+                                       min="1" max="10" value="1">
+                                <div class="text-center mt-2">
+                                    <span id="comparisonDisplay">1 روز قبل</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Parameter Colors Settings -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-paint-brush"></i>
+                                رنگ‌بندی پارامترها
+                            </h3>
+                        </div>
+                        <div class="grid grid-2" id="parameterColorSettings">
+                            <!-- Parameter color settings will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Parameter Order Settings -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-sort"></i>
+                                ترتیب نمایش پارامترها در جدول
+                            </h3>
+                        </div>
+                        <div class="parameter-order-container" id="viewParameterOrder">
+                            <!-- Parameter order items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Data Entry Priority Settings -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-list"></i>
+                                اولویت‌بندی تجهیزات ثبت داده - 12 تجهیز هر واحد
+                            </h3>
+                        </div>
+                        <div class="priority-grid" id="dataEntryEquipmentPriority">
+                            <!-- Data entry equipment priority items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Data Entry Parameter Priority -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-sort-numeric-down"></i>
+                                اولویت پارامترها در ثبت داده
+                            </h3>
+                        </div>
+                        
+                        <div class="priority-grid" id="dataEntryParameterPriority">
+                            <!-- Data entry parameter priority items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Save Settings -->
+                    <div class="text-center mt-3">
+                        <button class="btn btn-success btn-lg" onclick="saveSettings()">
+                            <i class="fas fa-save"></i>
+                            ذخیره تنظیمات
+                        </button>
+                        <button class="btn btn-warning btn-lg" onclick="resetSettings()">
+                            <i class="fas fa-refresh"></i>
+                            بازنشانی
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- User Modal -->
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">مدیریت کاربر</h3>
+                <button class="modal-close" onclick="closeModal('userModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">نام کاربری:</label>
+                    <input type="text" class="form-control" id="userNameInput" 
+                           placeholder="نام خود را وارد کنید"
+                           aria-label="نام کاربری">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">سمت:</label>
+                    <select class="form-control" id="userRole" aria-label="سمت کاربری">
+                        <option value="اپراتور تجهیزات">اپراتور تجهیزات</option>
+                        <option value="تکنسین">تکنسین</option>
+                        <option value="مهندس">مهندس</option>
+                        <option value="سرپرست">سرپرست</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" onclick="saveUser()">
+                    <i class="fas fa-save"></i>
+                    ذخیره
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('userModal')">
+                    <i class="fas fa-times"></i>
+                    انصراف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for confirmations -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تایید</h3>
+                <button class="modal-close" onclick="closeModal('confirmModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">آیا مطمئن هستید؟</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" onclick="confirmAction()">
+                    <i class="fas fa-check"></i>
+                    بله
+                </button>
+                <button class="btn btn-error" onclick="closeModal('confirmModal')">
+                    <i class="fas fa-times"></i>
+                    خیر
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA Update Available Banner -->
+    <div id="update-available-banner" class="update-banner d-none">
+        <div class="update-content">
+            <div class="update-icon">
+                <i class="fas fa-sync-alt"></i>
+            </div>
+            <div class="update-text">
+                <h4>بروزرسانی جدید</h4>
+                <p>نسخه جدید برنامه آماده است</p>
+            </div>
+            <div class="update-actions">
+                <button class="btn btn-success btn-sm" id="update-button">
+                    <i class="fas fa-download"></i>
+                    بروزرسانی
+                </button>
+                <button class="btn btn-secondary btn-sm" id="update-dismiss-button">
+                    <i class="fas fa-times"></i>
+                    بعداً
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
